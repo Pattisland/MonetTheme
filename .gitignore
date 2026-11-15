@@ -1,0 +1,9 @@
+# generated output
+out/
+# python
+__pycache__/
+*.py[cod]
+.venv/
+# editors
+.vscode/
+.idea/
