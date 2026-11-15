@@ -3,6 +3,8 @@
 > Windows accent color → **Monet / Material Design 3** light & dark themes for **VS Code** and **Visual Studio**.
 
 ![preview](docs/preview.png)
+![visualstudio-preview](docs/visualstudio-preview.png)
+![vscode-preview](docs/vscode-preview.png)
 
 Reads the current Windows accent color + light/dark mode, builds an MD3-style
 tonal palette in CIELAB (tone 0–100, gamut-mapped to sRGB) and emits:
