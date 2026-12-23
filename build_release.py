@@ -25,6 +25,13 @@ import time
 import zipfile
 from pathlib import Path
 
+# 非中文区域（例如英文/西欧 Windows 的 cp1252）下打印中文不能直接崩掉。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError, OSError):
+        pass
+
 ROOT = Path(__file__).resolve().parent
 RELEASE = ROOT / "release"
 BUILD = ROOT / "build"
