@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-一键把当前 Windows 主题色变成 VS Code / Visual Studio 的 Monet 主题。
+一键把当前 Windows 主题色变成 VS Code / Visual Studio / Android Studio 的 Monet 主题。
 
 流程：
   1. 读系统强调色与明暗模式
-  2. 重新生成色板（VS Code 主题 JSON + VS 的 pkgdef/VSIX）
+  2. 重新生成色板（VS Code 主题 JSON + VS 的 pkgdef/VSIX + Android Studio 主题插件）
   3. VS Code：更新扩展、切换 workbench.colorTheme
   4. Visual Studio：等 VS 关闭 → 安装/升级 VSIX → 合并配置
+  5. Android Studio：等 AS 关闭 → 安装主题插件 → 写入 laf.xml / colors.scheme.xml
 
 用法：
     python apply_theme.py            # 一键应用（VS 没关会等你关）
     python apply_theme.py --no-vs    # 只处理 VS Code
+    python apply_theme.py --no-as    # 跳过 Android Studio
     python apply_theme.py --vscode-live   # 额外写入 colorCustomizations，免重载立即生效
     python apply_theme.py --launch   # 结束后打开 Visual Studio
+    python apply_theme.py --launch-as # 结束后打开 Android Studio
 """
 from __future__ import annotations
 
@@ -25,6 +28,7 @@ from pathlib import Path
 
 import monet_theme as mt
 import vs_theme_pkg as vp
+import as_theme_pkg as atp
 
 def vs_tools() -> tuple[Path, Path]:
     """返回 (VSIXInstaller, devenv)，VS 安装目录由 vs_theme_pkg 自动定位。"""
@@ -108,10 +112,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", help="覆盖系统强调色，如 #618D6A")
     ap.add_argument("--no-vscode", action="store_true", help="跳过 VS Code")
     ap.add_argument("--no-vs", action="store_true", help="跳过 Visual Studio")
+    ap.add_argument("--no-as", action="store_true", help="跳过 Android Studio")
     ap.add_argument("--vscode-live", action="store_true",
                     help="额外写 colorCustomizations（无需重载，但会覆盖其它主题）")
     ap.add_argument("--launch", action="store_true", help="结束后启动 Visual Studio")
-    ap.add_argument("--wait", type=int, default=300, help="等 VS 关闭的秒数，默认 300")
+    ap.add_argument("--launch-as", action="store_true", help="结束后启动 Android Studio")
+    ap.add_argument("--wait", type=int, default=300, help="等 VS / Android Studio 关闭的秒数，默认 300")
+    ap.add_argument("--no-pause", action="store_true",
+                    help="打包成 exe 后结束时不要等待回车（脚本调用时用）")
     args = ap.parse_args(argv)
 
     info = mt.detect_windows_theme(args.seed)
@@ -169,7 +177,33 @@ def main(argv: list[str] | None = None) -> int:
                 say(f"  失败：{exc}")
         say("")
 
+    if not args.no_as:
+        say("Android Studio：")
+        if atp.wait_for_close(args.wait, say):
+            try:
+                stats = atp.build(seed, mt.OUT / "as", stamp_version())
+                say(f"  插件已生成：{stats['jar']}")
+                target = atp.install_plugin(mt.OUT / "as")
+                paths = atp.write_theme_selection(mode)
+                say(f"  已安装插件：{target}")
+                say(f"  已选择主题：{label}")
+                say(f"  备份：{paths['backup_dir']}")
+                if args.launch_as:
+                    atp.launch()
+                    say("  已启动 Android Studio。")
+                else:
+                    say("  启动 Android Studio 后生效。")
+            except Exception as exc:  # noqa: BLE001
+                say(f"  失败：{exc}")
+        say("")
+
     say("全部完成。")
+    if getattr(sys, "frozen", False) and not args.no_pause:
+        try:
+            if sys.stdin is not None and sys.stdin.isatty():
+                input("\n按回车键退出……")
+        except EOFError:
+            pass
     return 0
 
 

@@ -1,5 +1,7 @@
 # generated output
 out/
+build/
+release/
 # python
 __pycache__/
 *.py[cod]

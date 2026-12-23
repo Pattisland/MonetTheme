@@ -24,11 +24,14 @@ import json
 import math
 import os
 import shutil
+import sys
 import time
 import winreg
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+# 源码运行时输出在脚本旁；PyInstaller 打包后输出在 exe 旁。
+ROOT = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent)
 OUT = ROOT / "out"
 
 # --------------------------------------------------------------------------
@@ -1051,7 +1054,7 @@ def print_info(info: dict) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     global OUT
-    ap = argparse.ArgumentParser(description="生成 Monet / MD3 明暗主题（VS Code + Visual Studio）")
+    ap = argparse.ArgumentParser(description="生成 Monet / MD3 明暗主题（VS Code + Visual Studio；Android Studio 见 as_theme_pkg.py）")
     ap.add_argument("--seed", help="覆盖种子色，如 #618D6A")
     ap.add_argument("--info", action="store_true", help="只打印检测到的系统颜色")
     ap.add_argument("--out", default=str(OUT), help="输出目录（默认 ./out）")

@@ -1,201 +1,255 @@
 # MonetTheme
 
-> Windows accent color → **Monet / Material Design 3** light & dark themes for **VS Code** and **Visual Studio**.
+读取 Windows 当前的强调色与明暗模式，按 Monet / Material Design 3 生成明暗色板，并应用为
+**VS Code**、**Visual Studio** 和 **Android Studio** 主题。
 
 ![preview](docs/preview.png)
 ![visualstudio-preview](docs/visualstudio-preview.png)
 ![vscode-preview](docs/vscode-preview.png)
 
-Reads the current Windows accent color + light/dark mode, builds an MD3-style
-tonal palette in CIELAB (tone 0–100, gamut-mapped to sRGB) and emits:
+## 支持范围
 
-- **VS Code** — a ready-to-install color-theme extension (light + dark): 213 workbench colors, 30 TextMate rule groups, semantic tokens, a 16-color terminal palette;
-- **Visual Studio 2022/2026** — a VSIX that puts `Monet Dark` / `Monet Light` in the theme picker by cloning the built-in theme data (all 83 components for Dark) and recoloring it in place;
-- a live `colorCustomizations` snippet, a palette dump, and an HTML/PNG preview.
+| 应用 | 产出 | 说明 |
+| --- | --- | --- |
+| VS Code | 主题扩展（`Monet Dark` / `Monet Light`） | workbench、TextMate 规则、语义 token、终端 ANSI 色 |
+| Visual Studio 2022/2026 | 整壳 VSIX（`MonetMaterial.vsix`） | 克隆并重上色内置主题的全部组件；编辑器语法色按颜色项角色区分 |
+| Android Studio 2026.x | 本机主题插件（`MonetTheme.jar`） | Islands UI 主题 + 编辑器配色方案；包含图标与欢迎页的颜色修正 |
+| 其它 | `out/palette.json`、`out/preview.html`、`out/preview.png` | 色板数据与预览 |
 
-**Requirements:** Windows 10/11, Python 3.9+ (standard library only), VS Code, and optionally Visual Studio.
-Visual Studio is located through `vswhere`; override with the `MONET_VS_ROOT` environment variable.
+## 环境要求
 
-```bash
-python apply_theme.py            # or double-click ApplyTheme.cmd
-```
+- Windows 10/11
+- Python 3.9+（源码运行只需要标准库）
+- 可选：VS Code；Visual Studio；Android Studio（Islands UI，2026.x 测试通过）
 
-读取 Windows 当前的强调色与明暗模式，按 Monet / Material Design 3 的
-L\* 色调梯生成一套色板，再输出成 **VS Code** 与 **Visual Studio** 的明暗双主题。
-色板从种子色推导：`primary` 提升到 L\* 40/80，`secondary` 同色相降彩度，
-`tertiary` 色相 +60°，`quaternary` +120°、`complement` +180°，中性色只保留
-极低彩度的色相记忆，另加 `warning`（琥珀）与 `error`（红）两块功能色板。
+路径发现方式：
 
-## 一键应用
+- Visual Studio：`vswhere`；可用环境变量 `MONET_VS_ROOT` 覆盖。
+- Android Studio：Windows 注册表 `SOFTWARE\Android Studio`；可用 `MONET_AS_ROOT` 覆盖。
+- Android Studio 的用户配置目录按 `product-info.json` 的 `dataDirectoryName` 推导，位于
+  `%APPDATA%\Google\AndroidStudio<版本>`；可用 `MONET_AS_CONFIG` 覆盖。
 
-双击 `ApplyTheme.cmd`（等价的命令行是 `python apply_theme.py`）。它会：
+## 快速开始
 
-1. 读当前 Windows 强调色与明暗模式；
-2. 重新生成两边的主题；
-3. VS Code：更新扩展并切到 `Monet Dark` / `Monet Light`；
-4. Visual Studio：等你关掉 VS（最多 5 分钟）→ 打包并升级 VSIX → 合并配置。
-
-打开 VS 就是新配色；VS Code 需要 `Developer: Reload Window` 一次（或加 `--vscode-live`
-写 `colorCustomizations`，保存即生效，代价是会盖住其它主题的自定义色）。
-
-常用参数：
+### 从源码运行
 
 ```bash
-python apply_theme.py --no-vs            # 只更新 VS Code
-python apply_theme.py --vscode-live      # VS Code 免重载立即生效
-python apply_theme.py --launch           # 结束后自动打开 Visual Studio
-python apply_theme.py --seed "#597D35"   # 临时换种子色
+python apply_theme.py            # 或双击 ApplyTheme.cmd
 ```
 
-## 用法
+流程：
 
-\`\`\`bash
-python monet_theme.py                 # 检测系统色 → 生成全部产物到 ./out
-python monet_theme.py --info          # 只打印检测结果
-python monet_theme.py --seed 55815E   # 用指定颜色代替系统强调色（# 可省略）
-python monet_theme.py --open-preview  # 生成后用浏览器打开预览
+1. 读取当前 Windows 强调色与明暗模式；
+2. 生成三端主题到 `out/`；
+3. 更新 VS Code 扩展并切换主题（可跳过）；
+4. 关闭 Visual Studio 后安装/升级 VSIX（可跳过）；
+5. 关闭 Android Studio 后安装主题插件并写入主题选择（可跳过）。
 
-# VS Code 两条应用通道
-python monet_theme.py --apply-vscode live   # 写进 settings.json，保存即生效
-python monet_theme.py --apply-vscode theme  # 安装扩展并切换 workbench.colorTheme（需重载窗口）
-\`\`\`
+VS Code 需要执行一次 `Developer: Reload Window`；Visual Studio 和 Android Studio 因为主题插件
+在启动时加载，重新打开后生效。
 
-依赖：Python 3.9+，只用标准库（\`winreg\`）。没有网络请求。
+### 使用可执行文件
+
+从 [Releases](https://github.com/Pattisland/MonetTheme/releases) 下载
+`MonetTheme-<版本>-win64.exe`，直接运行即可（参数与 `apply_theme.py` 相同）。程序把 `out/`
+生成在 exe 所在目录旁。普通双击运行结束时等待回车；脚本调用可加 `--no-pause`。
+
+发布页同时提供独立的源码包 `MonetTheme-<版本>-source.zip` 和 `SHA256SUMS.txt`；
+GitHub 自己生成的 `Source code (zip)` 也包含完整源码。
+
+## 命令行参数
+
+`apply_theme.py` / exe：
+
+```bash
+python apply_theme.py
+python apply_theme.py --seed "#597D35"         # 临时换种子色
+python apply_theme.py --no-vs --no-as          # 只处理 VS Code
+python apply_theme.py --no-vscode --no-vs      # 只处理 Android Studio
+python apply_theme.py --no-as                  # 跳过 Android Studio
+python apply_theme.py --vscode-live            # VS Code 额外写 colorCustomizations，保存即生效
+python apply_theme.py --launch                 # 结束后启动 Visual Studio
+python apply_theme.py --launch-as              # 结束后启动 Android Studio
+python apply_theme.py --wait 300               # 等 VS / Android Studio 关闭的秒数
+python apply_theme.py --no-pause               # exe 结束时不等回车
+```
+
+单独生成或应用某一端：
+
+```bash
+python monet_theme.py --info                   # 只打印检测到的 Windows 颜色
+python monet_theme.py                          # 只生成 VS Code / VS 的 out 产物
+python monet_theme.py --apply-vscode live      # VS Code 热通道：写 settings.json
+python monet_theme.py --apply-vscode theme     # VS Code 扩展通道：安装并切换主题
+python monet_theme.py --open-preview           # 生成后用浏览器打开预览
+
+python vs_theme_pkg.py                         # 生成 out/vs/MonetMaterial.vsix
+python vs_theme_pkg.py --print-colors          # 查看 UI / 编辑器的颜色映射示例
+
+python as_theme_pkg.py                         # 生成 out/as/MonetTheme.jar
+python as_theme_pkg.py --apply                 # 安装到 Android Studio 并切换主题
+python as_theme_pkg.py --out out/as            # 指定输出目录
+```
+
+## 各平台说明
+
+### VS Code
+
+- **扩展通道**：`out/vscode/` 是一个可放进 `~/.vscode/extensions/` 的主题扩展，
+  主题名为 `Monet Dark` / `Monet Light`。扩展在启动时扫描，安装或修改主题 JSON 后需要重载窗口。
+- **热通道**：`--apply-vscode live` 把颜色写进 `%APPDATA%\Code\User\settings.json` 的
+  `workbench.colorCustomizations` 与 `editor.tokenColorCustomizations`，保存即生效；
+  它会覆盖其它主题的自定义色。写入前自动备份原文件。
+
+主题使用完整的 MD3 角色：界面背景/容器使用 surface 系列，强调色使用 primary，
+语法高亮使用 keyword / string / number / type / function / constant / comment 等角色，
+保留多色相以利于辨认。
+
+### Visual Studio
+
+`vs_theme_pkg.py` 不自己维护主题表，而是收集内置 `Theme.Dark` / `Theme.Light` 的全部
+pkgdef 组件（2026 的 Dark 共 83 个），只替换每个颜色项的 4 字节 RGBA，再按官方形状写成
+独立的 pkgdef 和 VSIX。
+
+- 外壳、控件、菜单等 UI 颜色按色相家族合并到种子色（primary），保持 Monet 整体风格；
+- 编辑器组件（C# / XAML / XML / C++ / Razor / 终端等）按颜色项名字映射到 `syn.*` 角色，
+  例如 `Keyword`、`class name`、`XAML Name`、`XAML Attribute`、`XAML Attribute Value`、
+  `method name` 分别使用不同色相；这样 C# 和 XAML 不会变成清一色的绿；
+- 终端 ANSI 颜色按红/绿/黄/蓝/品红/青分别保留色相差异；
+- 安装主题必须关闭 Visual Studio；`apply_theme.py` 会等待其退出，再升级 VSIX 并执行
+  `/UpdateConfiguration`。隔离实例调试方法见下文“开发与调试”。
+
+如果只需要文本编辑器颜色，也可以导入 `out/vs/Monet-*.vssettings`：
+`工具 → 导入和导出设置`，只选择「常规设置 → 字体和颜色」。
+
+### Android Studio
+
+插件是纯资源、无代码的本地主题插件，装在：
+
+```
+%APPDATA%\Google\AndroidStudio<版本>\plugins\MonetTheme\lib\MonetTheme.jar
+```
+
+主题选择写入 `options/laf.xml`，编辑器方案写入 `options/colors.scheme.xml`；
+写入前备份到 `monet-backups/`。脚本会先等待 Android Studio 关闭，因为运行中的 IDE
+会覆盖这些配置。
+
+- 主题基于本机 Android Studio 自带的 `Islands Dark` / `Islands Light` 及其父主题链生成；
+- 表面、文字、链接、错误、警告等语义 token 使用 MD3 角色；
+- 硬编码在 SVG 图标里的默认色（`#3574F0`、`Actions.*`/`Objects.*` 旧色、
+  expUI `Gray*`/`Blue*` 等）通过 `icons.ColorPalette` 映射到同一套角色色；
+- 补上 Islands 浅合并会丢失的 `WelcomeScreen.groupIconBorderColor`、欢迎页最近项目移除按钮
+  `#93A8CF`/`#C9D4E7`/`#AFC8EF` 等颜色；设置页左侧分类栏 `SidePanel.background`
+  使用低一层表面色，避免过亮；
+- 编辑器配色方案合并 `Default`/`Darcula`、插件追加的 `additionalTextAttributes`
+  （Kotlin、Compose、XML、YAML、Markdown、Groovy 等）以及 Islands 编辑器方案，
+  按语法角色映射到 `syn.*`；
+- 只注册 `targetUi="islands"`；主题文件与编辑器方案在启动时加载，修改后需要重新应用并重启。
+
+生成插件后，也可在 `Settings → Appearance & Behavior → Appearance → Theme` 里手动选择
+`Monet Dark` / `Monet Light`。
 
 ## 产物
 
 | 路径 | 内容 |
 | --- | --- |
-| \`out/palette.json\` | 解析后的全部角色色值（明/暗），供其它工具复用 |
-| \`out/vscode/themes/monet-light-color-theme.json\` | VS Code 主题：亮色（workbench 213 个颜色 + 30 组 TextMate 规则） |
-| \`out/vscode/themes/monet-dark-color-theme.json\` | VS Code 主题：暗色 |
-| \`out/vscode/package.json\` | 可直接放进 \`~/.vscode/extensions/\` 的扩展清单 |
-| \`out/vscode/color-customizations.light.json\` | \`workbench.colorCustomizations\` + \`editor.tokenColorCustomizations\` 片段（热通道） |
-| \`out/vscode/color-customizations.dark.json\` | 同上，暗色 |
-| \`out/vs/Monet-Light.vssettings\` | Visual Studio 设置文件（导入后覆盖「文本编辑器」颜色项） |
-| \`out/vs/Monet-Dark.vssettings\` | 同上，暗色 |
-| \`out/preview.html\` / \`out/preview.png\` | 两套主题的色块 + 语法示例预览 |
+| `out/palette.json` | 全部 MD3 角色色值（明/暗） |
+| `out/preview.html` / `out/preview.png` | 色块与语法示例预览 |
+| `out/vscode/themes/*.json` | VS Code 明/暗主题 |
+| `out/vscode/package.json` | VS Code 扩展清单 |
+| `out/vscode/color-customizations.*.json` | VS Code 热通道片段 |
+| `out/vs/Monet-*.vssettings` | Visual Studio 文本编辑器设置 |
+| `out/vs/MonetMaterial.vsix` | Visual Studio 整壳主题包 |
+| `out/as/MonetTheme.jar` | Android Studio 主题插件（可直接放进插件目录） |
+| `out/as/MonetTheme-plugin.zip` | 同上的分发 zip（用于「从磁盘安装插件」） |
+| `out/as/plugin/` | 可读中间产物：主题 JSON、编辑器 XML、`plugin.xml` |
 
-## 怎么应用
+## 设计与实现
 
-### VS Code —— 冷通道（真正的主题扩展）
+### 色板
 
-\`\`\`bash
-python monet_theme.py --apply-vscode theme
-\`\`\`
+- sRGB → CIELAB / LCh；每个色板由种子色的色相 + 固定彩度构成，用 L\* 作为 tone（0–100），
+  超出 sRGB 时二分收缩彩度做 gamut 映射；
+- `primary` 取种子色，`secondary` 同色相降彩度，`tertiary` 色相 +60°，
+  `quaternary` +120°，`complement` +180°，另含 `warning`（琥珀）和 `error`（红）；
+- 明暗方案采用 MD3 基线角色（primary/primaryContainer/surface/outline 等）；
+- 生成时打印主要配对的 WCAG 对比度。
 
-等价于手工把 \`out/vscode/\` 复制成
-\`%USERPROFILE%\.vscode\extensions\pattisland.monet-material-theme-0.1.0\\\`，
-然后 \`Ctrl+Shift+P → Preferences: Color Theme\` 选 **Monet Dark** / **Monet Light**。
-扩展是启动时扫描的，装完要 \`Developer: Reload Window\` 才会出现在列表里。
+### 各端映射
 
-### VS Code —— 热通道（改完立刻看到）
+- **VS Code**：主题 JSON 完全按语义角色生成。
+- **Visual Studio**：二进制颜色项被重上色，外壳 UI 使用种子色，编辑器语法按颜色项角色或
+  色相家族分配不同角色色；不改变二进制结构、组件顺序和 GUID。
+- **Android Studio**：读取并合并 Islands 主题链与编辑器方案，生成完整主题 JSON 和
+  XML 配色方案；同时通过 `icons.ColorPalette` 重上色常见硬编码图标色。
 
-\`\`\`bash
-python monet_theme.py --apply-vscode live
-\`\`\`
+## 已知限制
 
-它把当前明暗模式对应的颜色写进
-\`%APPDATA%\Code\User\settings.json\` 的 \`workbench.colorCustomizations\` 与
-\`editor.tokenColorCustomizations\`，并先备份原文件为
-\`settings.json.monet-backup-<时间戳>\`。
+- **VS Code 主题文件是冷通道**：修改扩展内的 JSON 不会热更新，需要重载窗口；
+  热通道是 `settings.json` 里的 `colorCustomizations`。
+- **Visual Studio 主题安装必须关闭 VS**；VS 2022/2026 的整壳主题通过 pkgdef/VSIX 提供。
+  内置主题组件可能随 VS 版本变化，升级 IDE 后重新运行生成脚本即可。
+- **Android Studio 只支持 Islands UI**（2026.x 默认）；旧版 classic/new UI 不会出现主题。
+  升级 Android Studio 后建议重新生成插件，以匹配新的内置主题。
+- `.vssettings` 的颜色字节序按 Windows COLORREF 写成 `0x00BBGGRR`；如导入后红蓝互换，
+  用 `--vs-order rgb` 重新生成。
+- Android Studio 的 `text-over-accent` 保持白色，带文字的品牌按钮沿用原主题亮度，
+  只改变色相与彩度，以保持原有对比度关系。
 
-### Visual Studio
+## 开发与调试
 
-1. \`工具 → 导入和导出设置…\`
-2. 选「导入选定的环境设置」
-3. 选择 \`out/vs/Monet-Dark.vssettings\`（或 Light）
-4. 只勾选「常规设置 → 字体和颜色」，下一步 → 完成
-
-导入后编辑器画布换成 Monet 配色；\`.vssettings\` 只覆盖「文本编辑器」这一组
-Fonts & Colors（48 个 Item：Plain Text / Comment / Keyword / String / Number /
-Class / Function / Property / XML / HTML / XAML …）。
-
-## 直接改「正在应用」的调色板文件，会被程序即时应用吗？
-
-**结论：分两种通道，键值不一样。**
-
-| 通道 | 文件 | 改完是否立刻生效 |
-| --- | --- | --- |
-| VS Code 主题扩展 | \`extensions/…/themes/*.json\` | **不会**。主题在选中时被解析并缓存在内存，工作台不监视这些 JSON；需要 \`Developer: Reload Window\`，或重新选一次该主题 |
-| VS Code 设置 | \`settings.json\` 的 \`workbench.colorCustomizations\` / \`editor.tokenColorCustomizations\` | **会**。设置文件被监视，保存即重算，无需重载 |
-| Visual Studio 当前设置快照 | \`%LOCALAPPDATA%\Microsoft\VisualStudio\18.0_<id>\Settings\CurrentSettings.vssettings\` | **不会**。这是 VS 导出的快照，不是输入；VS 不会回头读它 |
-| Visual Studio 导入文件 | 任意 \`.vssettings\` | 只在「导入」那一刻读一次，之后写进 VS 私有注册表；改文件本身没有任何效果 |
-
-所以想要"改一个数字、编辑器立刻变"的体验，走 \`settings.json\` 的自定义项；
-主题文件属于冷通道，是给主题选择器用的成品。本工具把同一份
-\`out/palette.json\` 当唯一真源，两条通道都从它生成，所以两边不会漂移。
-
-## 设计说明与已知限制
-
-- **色板算法**：sRGB → CIELAB，用 L\* 当"色调"（tone 0–100），在每个色调上取
-  目标色相/彩度，超出 sRGB 时二分收缩彩度做 gamut 映射。这和 MD3/HCT 的
-  "色调 + 色相 + 彩度"模型同构；差别是彩度单位是 Lab 而不是 CAM16。
-- **对比度自检**：每次生成都会打印 WCAG 对比度，正文配对全部 ≥ 4.5。
-- **VS 的外壳配色改不了**：VS 2019 以后菜单、工具窗、标题栏的颜色由主题包
-  （\`Theme.*.pkgdef\`，二进制 Data）决定，用户级 \`.vssettings\` 只能改文本编辑器的
-  颜色项。想要整壳换色得做 VSIX（Color Theme Designer 那条路），本工具没做。
-- **\`.vssettings\` 的颜色字节序**：按 Windows COLORREF 写成 \`0x00BBGGRR\`。
-  如果导入后红蓝互换，用 \`--vs-order rgb\` 重跑一次即可。
-- **主题 JSON 的颜色值是 6/8 位 hex**，8 位是带 alpha 的叠色（选区、滑块等）。
-
-## Visual Studio 整壳主题（VSIX，可选）
-
-VS 2019 以后，下拉列表里的主题来自 pkgdef 注册 + 二进制主题数据，用户级
-`.vssettings` 改不了它。`vs_theme_pkg.py` 用 VS 自带主题当模板，做整壳换色：
+### 生成 Release 产物
 
 ```bash
-python vs_theme_pkg.py                 # 生成 out/vs/MonetMaterial.vsix
-python vs_theme_pkg.py --print-colors  # 只打印颜色映射示例
+python -m pip install pyinstaller
+python build_release.py --version 0.2.0
+python build_release.py --skip-exe       # 只生成源码 zip
 ```
 
-- 模板：`Theme.Dark.pkgdef` / `Theme.Light.pkgdef`（各 34 组件、1806 个颜色项）
-- 只替换每个颜色项的 4 字节 RGBA，结构/长度/组件顺序/GUID 不动
-- 规则：中性色保留 L* 并带一点种子色相；蓝紫类强调色 → primary；
-  红 → error；黄 → warning；纯黑/纯白不动
-- 注册项带 `FallbackId` 指回 Dark/Light，写成标准 pkgdef，由 VS 自己合并
+产物位于 `release/`：
 
-### 隔离实例里试（不碰主实例）
+- `MonetTheme-<version>-win64.exe`
+- `MonetTheme-<version>-source.zip`
+- `SHA256SUMS.txt`
+
+仓库内有 GitHub Actions 工作流 `.github/workflows/release.yml`：推送 `v*` 标签时，
+在 Windows 运行器上构建 exe 与源码包，并自动创建一个 GitHub Release，
+把可执行文件和源码包作为两个独立资产上传。
 
 ```bash
-IDE="D:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE"
-"$IDE\VSIXInstaller.exe" /quiet /rootSuffix:MonetTest out\vs\MonetMaterial.vsix
-"$IDE\devenv.exe" /RootSuffix MonetTest /UpdateConfiguration   # 把 pkgdef 合并进隔离实例的注册表
-"$IDE\devenv.exe" /RootSuffix MonetTest                        # 打开隔离实例看 工具→选项→环境→常规
-"$IDE\VSIXInstaller.exe" /quiet /rootSuffix:MonetTest /u:Pattisland.MonetMaterial.Themes   # 卸载
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
-隔离实例的数据在 `%LOCALAPPDATA%\Microsoft\VisualStudio\<实例><后缀>\`，
-和主实例完全分开。
+### Visual Studio 隔离实例
 
-### 打包时踩到的两个坑
+```powershell
+$IDE = "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE"   # 按实际安装路径替换
+& "$IDE\VSIXInstaller.exe" /quiet /rootSuffix:MonetTest out\vs\MonetMaterial.vsix
+& "$IDE\devenv.exe" /RootSuffix MonetTest /UpdateConfiguration
+& "$IDE\devenv.exe" /RootSuffix MonetTest
+& "$IDE\VSIXInstaller.exe" /quiet /rootSuffix:MonetTest /u:Pattisland.MonetMaterial.Themes
+```
 
-- `VSIXInstaller` 在 VS 2026 里位于 `Common7\IDE\`，不在 `Installer\` 目录。
-- `InstallationTarget` 必须写 `<ProductArchitecture>amd64</ProductArchitecture>`，
-  否则安装器退出码 2003（NoApplicableSKUs，默认按 x86 比对）。
-- 主题二进制里颜色是 **RGBA** 顺序（`#68217A` 在 Light 主题里能对上）。
+隔离实例数据在 `%LOCALAPPDATA%\Microsoft\VisualStudio\<实例><后缀>` 目录下。
 
-### 为什么 v1 装了却没效果（2026-11-15 复盘）
+### 实现语言
 
-第一次只克隆了 `Theme.Dark.pkgdef` 的 34 个组件，结果**主题能选、界面一点不变**。
-解剖 `privateregistry.bin` 才看清：
+当前实现是纯 Python 3.9+ 标准库，运行时开销主要在读取 IDE 安装目录和图片/主题文件，
+不在计算，因此后续是否改用 Go / Rust / C# 重写主要是发布体积与启动速度的权衡。
+目前用 PyInstaller 生成单文件 exe 即可满足 Windows 分发需求。
 
-- VS 的主题是**多个 pkgdef 拼出来的**：Dark 实际有 **84** 个组件，来自 24 个文件
-  （`EditorColors.pkgdef`、`Shell.Dark.pkgdef`、`ShellInternal.Dark.pkgdef`、
-  Copilot/WebTools/VB/C# 各自的 Colors.pkgdef…）。
-- 少了 `Shell`/`ShellInternal`，VS 认为主题数据不完整，**静默回退到 FallbackId**，
-  于是下拉列表里有这一项、也能选中，但整个界面还是基准主题。
-- 内置新主题（CoolSlate/MoonlightGlow）只定义 2 个组件（Shell + ShellInternal），
-  其余靠 FallbackId —— 说明壳层至少要有这两个。
-- 还有两个细节：长值在 pkgdef 里用行尾反斜杠续行（`\` + 换行），
-  以及 `hex:` 必须是**逗号分隔**的字节；否则合并出来的 Data 不可用。
-- 纯灰（chroma≈0）如果按"保留彩度"重上色，结果和原色一模一样，
-  所以中性色要固定给一点种子色相（现在用 chroma=5），否则视觉上等于没换。
+## 故障排查
 
-现在 `collect_blocks()` 会扫描全部 pkgdef、按主题 GUID 收集 **83 个组件**再重上色。
+| 现象 | 处理 |
+| --- | --- |
+| VS Code 主题列表里没有 Monet | `Developer: Reload Window`；确认扩展已放进 `~/.vscode/extensions/` |
+| VS Code 改了主题不生效 | 主题 JSON 是冷通道，重载窗口或重新选择主题；热通道用 `--vscode-live` |
+| VS 颜色没变 / 还是旧配色 | 完全关闭 VS 后重新运行 `apply_theme.py`；确认安装的是新 VSIX 版本 |
+| Android Studio 主题没切换 | 关闭 AS 后执行 `apply_theme.py` 或 `as_theme_pkg.py --apply`；检查 `Settings → Appearance & Behavior → Appearance → Theme` |
+| Android Studio 插件未加载 | 检查 `%APPDATA%\Google\AndroidStudio<版本>\plugins\MonetTheme\lib\MonetTheme.jar`，重启 AS |
+| 某些图标仍是原色 | 把截图发给维护者，补充该图标的硬编码颜色到 `icons.ColorPalette` 映射 |
 
 ## License
 
-MIT —— 见 [LICENSE](LICENSE)。
-
-
+MIT，见 [LICENSE](LICENSE)。
